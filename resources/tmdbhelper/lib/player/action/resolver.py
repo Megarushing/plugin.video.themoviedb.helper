@@ -1,5 +1,6 @@
 import sys
 from copy import copy
+from urllib.parse import parse_qs, urlsplit
 from jurialmunkey.ftools import cached_property
 from tmdbhelper.lib.addon.plugin import executebuiltin, format_folderpath
 from tmdbhelper.lib.addon.logger import kodi_log
@@ -8,6 +9,19 @@ from tmdbhelper.lib.addon.logger import kodi_log
 PLAYER_ACTION_TYPE_NONE = 0
 PLAYER_ACTION_TYPE_LIST = 1
 PLAYER_ACTION_TYPE_FSTR = 2
+
+
+def episode_key(url, addon, required):
+    parts = urlsplit(url)
+    if parts.scheme != 'plugin' or parts.netloc != addon or parts.path not in ('', '/'):
+        return None
+    params = parse_qs(parts.query)
+    if any(params.get(key) != [value] for key, value in required.items()):
+        return None
+    values = [params.get(key, []) for key in ('tmdb_id', 'season', 'episode')]
+    if any(len(value) != 1 or not value[0].isascii() or not value[0].isdecimal() for value in values):
+        return None
+    return tuple(int(value[0]) for value in values)
 
 
 class PlayerResolverBase:
@@ -92,7 +106,31 @@ class PlayerResolverBase:
 
     def execute_action(self):
         kodi_log(['lib.player - executing action:\n', self.action], 1)
+        self.clear_pov_handoff_item()
         executebuiltin(self.action)
+
+    def clear_pov_handoff_item(self):
+        prefix = 'RunPlugin('
+        action = self.action
+        if self.handle is None or self.handle < 0 or len(sys.argv) < 3:
+            return
+        if not action.startswith(prefix + 'plugin://plugin.video.pov/') or not action.endswith(')'):
+            return
+        rules = {'info': 'play', 'tmdb_type': 'tv'}
+        helper = 'plugin.video.themoviedb.helper'
+        try:
+            target = episode_key(action[len(prefix):-1], 'plugin.video.pov', {'mode': 'play_media', 'mediatype': 'episode'})
+            if not target or episode_key(sys.argv[0].partition('?')[0] + sys.argv[2], helper, rules) != target:
+                return
+            from xbmc import PLAYLIST_VIDEO, PlayList
+            queue = PlayList(PLAYLIST_VIDEO)
+            # POV plays the stream directly; Kodi must not reopen its single launch item at EOF.
+            if queue.size() == 1 and episode_key(queue[0].getPath(), helper, rules) == target:
+                queue.clear()
+                kodi_log('lib.player - cleared matching single POV episode handoff item', 1)
+        except (ValueError, RuntimeError, IndexError):
+            # If the queue changes during the lookup, don't prevent normal playback.
+            return
 
     """
     Dummy Resolver
