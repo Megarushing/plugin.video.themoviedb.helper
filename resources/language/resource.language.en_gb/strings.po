@@ -3576,10 +3576,20 @@ msgstr ""
 
 #: /resources/settings.xml
 msgctxt "#32771"
-msgid "Provider region"
+msgid "Extra fanart slots to cycle"
 msgstr ""
 
 #: /resources/settings.xml
 msgctxt "#32772"
+msgid "Choose which extra fanart slots (fanart1 to fanart9) are included when cycling image sources such as Art(fanart{x}). The main fanart is always included."
+msgstr ""
+
+#: /resources/settings.xml
+msgctxt "#32990"
+msgid "Provider region"
+msgstr ""
+
+#: /resources/settings.xml
+msgctxt "#32991"
 msgid "Two-letter country code (e.g. PT) for where-to-watch providers and provider players. Empty uses the language country."
 msgstr ""

@@ -93,14 +93,14 @@
                         <heading>32004</heading>
                     </control>
                 </setting>
-                <setting id="provider_region" type="string" label="32771" help="32772">
+                <setting id="provider_region" type="string" label="32990" help="32991">
                     <level>0</level>
                     <default></default>
                     <constraints>
                         <allowempty>true</allowempty>
                     </constraints>
                     <control type="edit" format="string">
-                        <heading>32771</heading>
+                        <heading>32990</heading>
                     </control>
                 </setting>
                 <setting id="ignore_regionreleasefilter" type="boolean" label="32449" help="32609">
@@ -977,6 +977,29 @@
                         <dependency type="visible" operator="is" setting="use_online_artwork">true</dependency>
                     </dependencies>
                     <control type="toggle"/>
+                </setting>
+                <setting id="service_extrafanart_slots" type="list[string]" label="32771" help="32772">
+                    <level>0</level>
+                    <default>fanart1|fanart2|fanart3|fanart4|fanart5|fanart6|fanart7|fanart8|fanart9</default>
+                    <constraints>
+                        <options>
+                            <option>fanart1</option>
+                            <option>fanart2</option>
+                            <option>fanart3</option>
+                            <option>fanart4</option>
+                            <option>fanart5</option>
+                            <option>fanart6</option>
+                            <option>fanart7</option>
+                            <option>fanart8</option>
+                            <option>fanart9</option>
+                        </options>
+                        <delimiter>|</delimiter>
+                        <minimumitems>0</minimumitems>
+                    </constraints>
+                    <control type="list" format="string">
+                        <heading>32771</heading>
+                        <multiselect>true</multiselect>
+                    </control>
                 </setting>
             </group>
             <group id="2" label="32732">
