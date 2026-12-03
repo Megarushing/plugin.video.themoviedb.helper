@@ -104,5 +104,47 @@ class ResolverResumeTests(unittest.TestCase):
         self.assertEqual(item.path, self.resolver.path)
 
 
+class PovQueueTests(unittest.TestCase):
+    episode = 'plugin://plugin.video.themoviedb.helper/?info=play&tmdb_type=tv&tmdb_id=58957&season=2&episode=6'
+    pov = 'RunPlugin(plugin://plugin.video.pov/?mode=play_media&mediatype=episode&tmdb_id=58957&season=2&episode=6)'
+
+    def exercise(self, queue, action=None, handle=7):
+        module = load_resolver()
+        resolver = module.PlayerResolverBase(None, handle=handle)
+        resolver.action = self.pov if action is None else action
+        paths = list(queue)
+        events = []
+
+        class Playlist:
+            def size(self):
+                return len(paths)
+
+            def __getitem__(self, index):
+                return SimpleNamespace(getPath=lambda: paths[index])
+
+            def clear(self):
+                events.append('clear')
+                paths.clear()
+
+        xbmc = SimpleNamespace(PlayList=lambda _: Playlist(), PLAYLIST_VIDEO=1)
+        with patch.dict(sys.modules, {'xbmc': xbmc}), patch.object(sys, 'argv', [self.episode.split('?')[0], '7', '?' + self.episode.split('?')[1]]), patch.object(module, 'executebuiltin', lambda _: events.append('launch')):
+            resolver.execute_action()
+        return events, paths
+
+    def test_matching_single_episode_is_cleared_before_pov_launch(self):
+        self.assertEqual(self.exercise([self.episode]), (['clear', 'launch'], []))
+
+    def test_other_queues_and_launches_are_untouched(self):
+        other = self.episode[:-1] + '7'
+        for queue, action, handle in (
+            ([], self.pov, 7), ([other], self.pov, 7), ([self.episode, other], self.pov, 7),
+            ([self.episode], self.pov.replace('mediatype=episode', 'mediatype=movie'), 7),
+            ([self.episode], self.pov.replace('plugin.video.pov', 'plugin.video.elementum'), 7),
+            ([self.episode], self.pov[:-2] + '7)', 7), ([self.episode], self.pov, None),
+        ):
+            with self.subTest(queue=queue, action=action, handle=handle):
+                self.assertEqual(self.exercise(queue, action, handle), (['launch'], queue))
+
+
 if __name__ == '__main__':
     unittest.main()
