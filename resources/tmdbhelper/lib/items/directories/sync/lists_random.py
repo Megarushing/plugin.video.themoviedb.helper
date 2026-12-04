@@ -19,24 +19,32 @@ class ListRandomBecauseYouWatched(ListRecommendations):
         limit = get_setting('trakt_becausewatchedseed', 'int') or 5
         watched_items = watched_items[:limit]
 
-        item = stable_random(self.paramstring).choice(watched_items)
-
-        try:
-            label = item['label']
-            tmdb_type = item['params']['tmdb_type']
-            tmdb_id = item['params']['tmdb_id']
-        except (AttributeError, KeyError):
-            return
+        # Same daily pick as before; if that title has NO TMDb recommendations (e.g. O.J.: Made in America),
+        # try the other recent titles in a stable daily order instead of leaving the row empty all day.
+        rng = stable_random(self.paramstring)
+        first = rng.choice(watched_items)
+        rest = [i for i in watched_items if i is not first]
+        rng.shuffle(rest)
 
         localized = get_localized(32288)
-
-        params = {
-            'info': 'recommendations',
-            'tmdb_type': tmdb_type,
-            'tmdb_id': tmdb_id,
-        }
-
-        items = super().get_items(**params)
+        items = None
+        for item in [first] + rest:
+            try:
+                label = item['label']
+                tmdb_type = item['params']['tmdb_type']
+                tmdb_id = item['params']['tmdb_id']
+            except (AttributeError, KeyError, TypeError):
+                continue
+            params = {
+                'info': 'recommendations',
+                'tmdb_type': tmdb_type,
+                'tmdb_id': tmdb_id,
+            }
+            items = super().get_items(**params)
+            if items:
+                break
+        if not items:
+            return
 
         self.plugin_category = f'{localized} {label}'
         self.property_params.update(

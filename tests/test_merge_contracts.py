@@ -66,8 +66,15 @@ class Routes(unittest.TestCase):
 class BecauseYouWatchedStablePick(unittest.TestCase):
     def test_uses_stable_daily_pick(self):
         src = LISTS_RANDOM.read_text()
-        self.assertIn('stable_random(self.paramstring).choice(watched_items)', src)
+        self.assertIn('rng = stable_random(self.paramstring)', src)
+        self.assertIn('first = rng.choice(watched_items)', src)
         self.assertNotIn('random.randint', src)
+
+    def test_falls_back_when_pick_has_no_recommendations(self):
+        src = LISTS_RANDOM.read_text()
+        # every recent title is tried until one has recommendations (empty row seen 2026-12-04)
+        self.assertIn('for item in [first] + rest:', src)
+        self.assertIn('if items:\n                break', src)
 
 
 if __name__ == '__main__':
