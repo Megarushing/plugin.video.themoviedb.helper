@@ -75,6 +75,8 @@ class BecauseYouWatchedStablePick(unittest.TestCase):
         # every recent title is tried until one has recommendations (empty row seen 2026-12-04)
         self.assertIn('for item in [first] + rest:', src)
         self.assertIn('if items:\n                break', src)
+        # list_properties caches the first title's request url: it must be reset per retry
+        self.assertIn("self.__dict__.pop('list_properties', None)", src)
 
 
 if __name__ == '__main__':

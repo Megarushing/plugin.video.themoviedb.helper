@@ -40,6 +40,9 @@ class ListRandomBecauseYouWatched(ListRecommendations):
                 'tmdb_type': tmdb_type,
                 'tmdb_id': tmdb_id,
             }
+            if item is not first:
+                # list_properties caches the request url (first title's id): reset it for this title
+                self.__dict__.pop('list_properties', None)
             items = super().get_items(**params)
             if items:
                 break
